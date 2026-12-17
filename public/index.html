@@ -1152,7 +1152,7 @@ async function openAll(){
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   if (isMobile) {
     if (confirm("手机浏览器会拦截批量打开多个标签页。\n改用「导出书签」导入浏览器，效果更好。要现在导出吗？")) {
-      openURL("/export?format=bookmarks");
+      openURL("/api/v1/export?format=bookmarks");
     }
     return;
   }
@@ -1203,7 +1203,7 @@ $("#settingsBack").onclick = () => {
   $("#workspace").classList.remove("hidden");
 };
 document.querySelectorAll("#settingsView [data-fmt]").forEach(b => {
-  b.onclick = () => openURL("/export?format=" + b.dataset.fmt);
+  b.onclick = () => openURL("/api/v1/export?format=" + b.dataset.fmt);
 });
 
 /* ---------------- 管理后台 ---------------- */

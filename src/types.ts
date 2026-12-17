@@ -1,5 +1,14 @@
 // 与 Go 版服务端一致的环境绑定与数据结构定义。
 
+// 配置类错误：MASTER_KEY / JWT_SECRET 等运行时 Secret 缺失或格式错误。
+// 单独成类，便于 mapErr 给出可操作的明确提示，而不是笼统的"服务器内部错误"。
+export class ConfigError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'ConfigError'
+  }
+}
+
 export interface Env {
   DB: D1Database
   KV: KVNamespace

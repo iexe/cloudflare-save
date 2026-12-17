@@ -104,15 +104,20 @@ async function handle(req: Request, env: Env, url: URL, path: string, method: st
       dbOk = true
       userCount = r?.n ?? 0
     } catch { /* 表未建或 DB 未绑定 */ }
+    const hasMaster = !!env.MASTER_KEY
+    const hasJWT = !!env.JWT_SECRET
+    // 首次初始化引导需要先有密钥。密钥缺失时注册/登录都会 500，必须优先提示。
+    const hint = !dbOk ? 'D1 未建表：确认 deploy 脚本执行了 migrations' :
+      !hasMaster || !hasJWT ? '缺少运行时 Secret：请在 Worker → Settings → Variables and Secrets 添加 Secret 类型的 MASTER_KEY 和 JWT_SECRET（各 32 字节 base64），保存后重新部署' :
+      userCount === 0 ? '首次使用：到注册页创建第一个账号（自动成为管理员），无需单独设置管理员密码' : '已初始化'
     return ok({
       status: 'ok',
       db: dbOk,
       users: userCount,
-      master_key: !!env.MASTER_KEY,
-      jwt_secret: !!env.JWT_SECRET,
+      master_key: hasMaster,
+      jwt_secret: hasJWT,
       mail_api: !!env.MAIL_API_URL,
-      hint: !dbOk ? 'D1 未建表：确认 deploy 脚本执行了 migrations' :
-            userCount === 0 ? '首次使用：到注册页创建第一个账号（自动成为管理员）' : '已初始化',
+      hint,
     })
   }
 
@@ -205,6 +210,9 @@ async function handle(req: Request, env: Env, url: URL, path: string, method: st
   // ---------- 搜索 / 导出 / 导入 / 同步 ----------
   if (path === '/api/v1/search' && method === 'GET') return dataH.search(env, u, url)
   if (path === '/api/v1/export' && method === 'GET') return dataH.exportData(env, u, url)
+  // 兼容历史前端链接：设置页旧版本调用 /export?format=xxx（无 /api/v1 前缀），
+  // 曾被静态资源兜底返回 index.html 导致三个导出按钮失效。
+  if (path === '/export' && method === 'GET') return dataH.exportData(env, u, url)
   if (path === '/api/v1/import' && method === 'POST') return write(() => dataH.importData(env, u, req))
   if (path === '/api/v1/sync' && method === 'GET') return dataH.syncSnapshot(env, u, url)
 

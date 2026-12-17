@@ -1,6 +1,6 @@
 {
   "name": "saves-worker",
-  "version": "0.3.9",
+  "version": "0.3.10",
   "private": true,
   "description": "Saves 集锦服务端 Cloudflare Workers + D1 版本，API 契约与 Go 版一致",
   "type": "module",

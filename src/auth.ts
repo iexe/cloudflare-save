@@ -9,6 +9,7 @@
 
 import { argon2id } from '@noble/hashes/argon2'
 import { sha256 } from '@noble/hashes/sha256'
+import { ConfigError } from './types'
 import {
   toBytes, fromBytes, toBase64Url, fromBase64Url, toBase64, fromBase64,
   hmacSha256, constantEqual, randomBytes, parseKey,
@@ -130,8 +131,14 @@ export function hashRefresh(plain: string): Uint8Array {
 // ---------- 配置密钥 ----------
 
 export function loadSecrets(env: { MASTER_KEY: string; JWT_SECRET: string }): { master: Uint8Array; jwt: Uint8Array } {
-  return {
-    master: parseKey(env.MASTER_KEY, 'MASTER_KEY'),
-    jwt: parseKey(env.JWT_SECRET, 'JWT_SECRET'),
+  try {
+    return {
+      master: parseKey(env.MASTER_KEY, 'MASTER_KEY'),
+      jwt: parseKey(env.JWT_SECRET, 'JWT_SECRET'),
+    }
+  } catch (e) {
+    // parseKey 抛的是普通 Error（如 "JWT_SECRET 未配置"/"必须是 32 字节"）。
+    // 包成 ConfigError，让上层 mapErr 能区分"配置问题"与真正的服务器故障。
+    throw new ConfigError(e instanceof Error ? e.message : String(e))
   }
 }
