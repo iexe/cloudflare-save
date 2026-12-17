@@ -90,7 +90,7 @@ export async function register(env: Env, req: Request): Promise<Response> {
 
   try {
     const userCount = await db.countUsers(env.DB)
-    const hash = hashPassword(pw)
+    const hash = await hashPassword(pw)
     const user = await db.createUser(env.DB, parsed.account, hash)
     if (recovery) await db.setRecoveryEmail(env.DB, user.id, recovery)
     await initKey(env, user.id)
@@ -123,7 +123,7 @@ export async function login(env: Env, req: Request): Promise<Response> {
     const user = await db.userByEmail(env.DB, parsed.account)
     if (!user) return fail(401, '账号或密码不正确')
     if (user.status !== 1) return fail(403, '账号已被禁用，请联系管理员')
-    if (!verifyPassword(user.password_hash, (body.password as string) || '')) {
+    if (!await verifyPassword(user.password_hash, (body.password as string) || '')) {
       return fail(401, '账号或密码不正确')
     }
     await initKey(env, user.id) // 历史用户补建密钥
@@ -212,8 +212,8 @@ export async function changePassword(env: Env, req: Request, u: UserCtx): Promis
   try {
     const user = await db.userByID(env.DB, u.id)
     if (!user) return fail(404, '资源不存在')
-    if (!verifyPassword(user.password_hash, oldPw)) return fail(403, '当前密码不正确')
-    await db.setPasswordHash(env.DB, u.id, hashPassword(newPw))
+    if (!await verifyPassword(user.password_hash, oldPw)) return fail(403, '当前密码不正确')
+    await db.setPasswordHash(env.DB, u.id, await hashPassword(newPw))
     await db.revokeAllRefresh(env.DB, u.id)
     return ok({ ok: true, message: '密码已修改' })
   } catch (e) { return mapErr(e) }
@@ -321,7 +321,7 @@ export async function resetPassword(env: Env, req: Request): Promise<Response> {
       return fail(400, '验证码不正确')
     }
     await env.KV.delete(codeKey(recovery)) // 一次性使用
-    await db.setPasswordHash(env.DB, user.id, hashPassword(pw))
+    await db.setPasswordHash(env.DB, user.id, await hashPassword(pw))
     await db.revokeAllRefresh(env.DB, user.id)
     return ok({ ok: true, message: '密码已重置，请用新密码登录' })
   } catch (e) {

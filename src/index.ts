@@ -95,7 +95,26 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
 
 async function handle(req: Request, env: Env, url: URL, path: string, method: string, ctx: ExecutionContext): Promise<Response> {
   // ---------- 无需登录 ----------
-  if (path === '/healthz' && method === 'GET') return ok({ status: 'ok' })
+  // 诊断端点：返回配置/建表状态，不泄露任何密钥内容。用于部署后自查。
+  if (path === '/healthz' && method === 'GET') {
+    let dbOk = false
+    let userCount = -1
+    try {
+      const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first<{ n: number }>()
+      dbOk = true
+      userCount = r?.n ?? 0
+    } catch { /* 表未建或 DB 未绑定 */ }
+    return ok({
+      status: 'ok',
+      db: dbOk,
+      users: userCount,
+      master_key: !!env.MASTER_KEY,
+      jwt_secret: !!env.JWT_SECRET,
+      mail_api: !!env.MAIL_API_URL,
+      hint: !dbOk ? 'D1 未建表：确认 deploy 脚本执行了 migrations' :
+            userCount === 0 ? '首次使用：到注册页创建第一个账号（自动成为管理员）' : '已初始化',
+    })
+  }
 
   // 站点图标公共缓存：<img src> 不带 Authorization，必须放在 requireAuth 之前。
   // 路径与 Go 版一致：GET /favicon/{host}?url=用户添加的原始地址

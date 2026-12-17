@@ -50,16 +50,16 @@ describe('Go ↔ Worker 加密互操作', () => {
 })
 
 describe('Go ↔ Worker 密码/JWT 互操作', () => {
-  it('能通过 Go 版 argon2id 密码哈希校验（老密码无需重置）', () => {
-    expect(verifyPassword(vectors.password_hash, vectors.password)).toBe(true)
-    expect(verifyPassword(vectors.password_hash, 'wrong-password')).toBe(false)
+  it('能通过 Go 版 argon2id 密码哈希校验（老密码兼容，付费版/非超时环境）', async () => {
+    expect(await verifyPassword(vectors.password_hash, vectors.password)).toBe(true)
+    expect(await verifyPassword(vectors.password_hash, 'wrong-password')).toBe(false)
   })
 
-  it('Worker 生成的 argon2id 哈希可被自己校验且格式与 Go 版一致', () => {
-    const h = hashPassword('new-password-123')
-    expect(h).toMatch(/^\$argon2id\$v=19\$m=65536,t=2,p=4\$/)
-    expect(verifyPassword(h, 'new-password-123')).toBe(true)
-    expect(verifyPassword(h, 'other')).toBe(false)
+  it('新密码用 PBKDF2 且可自校验（Workers 免费版可跑）', async () => {
+    const h = await hashPassword('new-password-123')
+    expect(h).toMatch(/^pbkdf2\$\d+\$/)
+    expect(await verifyPassword(h, 'new-password-123')).toBe(true)
+    expect(await verifyPassword(h, 'other')).toBe(false)
   })
 
   it('能验证 Go 版签发的 JWT（签名正确，仅忽略时效）', async () => {

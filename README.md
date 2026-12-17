@@ -99,7 +99,9 @@ npm run build             # wrangler dry-run 打包校验
 
 ## 技术说明
 
-- **加密兼容**：AES-256-GCM、HMAC 盲索引、argon2id 密码、HS256 JWT 与 Go 版字节级兼容（9 个互操作测试验证）。
+- **加密兼容**：AES-256-GCM、HMAC 盲索引、HS256 JWT 与 Go 版字节级兼容（9 个互操作测试验证）。
+- **密码算法（免费版友好）**：新账号用 PBKDF2-SHA256（Web Crypto，约 3ms），可在 Workers 免费版（10ms CPU 上限）正常运行；旧 argon2id 哈希仍可校验（用于从 Go 版迁移的老密码），但 argon2id 单次约 2 秒，免费版会 CPU 超时——**迁移老数据的用户请在登录页用「找回密码」重置一次**，或升级 Workers 付费版（30 秒 CPU）。
+- **部署自查**：访问 `https://<你的 Worker 域名>/healthz` 可看到 D1 是否建表、是否已有用户、各 Secret 是否配置；`users:0` 时提示"到注册页创建第一个账号（自动成为管理员）"。
 - **图标缓存**：走 KV，成功图标 `favicon:{host}` 30 天，失败 `favicon:fail:{host}` 1 小时；同一地址全球只抓一次，抓不到显示首字母。
 - **邮件**：Worker 无法直连 SMTP，改用 `fetch` 调独立的 GoMailApi；smtp 配置在其后台管理。
 - **能力差异**：Workers 拿不到目标解析 IP，SSRF 防护改为 host 正则 + 内网字面量拦截（平台本身也拦截内网出站）；无进程内并发去重，靠 KV 缓存吸收重复抓取。
