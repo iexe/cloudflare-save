@@ -1,4 +1,4 @@
-// 邮件客户端：调用自建 GoMailApi（cloudflare/GoMailApi），替代 Go 版的原生 SMTP。
+// 邮件客户端：调用自建 GoMailApi（项目根目录 GoMailApi/），替代 Go 版的原生 SMTP。
 // Worker 只持有 API URL + Key，SMTP 配置/模板/密钥都留在 GoMailApi 服务器上。
 
 import type { Env } from './types'
