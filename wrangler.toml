@@ -1,0 +1,35 @@
+name = "saves-worker"
+main = "src/index.ts"
+compatibility_date = "2025-03-10"
+compatibility_flags = ["nodejs_compat"]
+
+# 前端静态资源（从 Go 版 web/ 复制），Worker 只处理 /api/v1/* 与 /healthz，其余走 Assets。
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+# D1 数据库：与 Go 版 SQLite 同构，可直接导入迁移数据。
+[[d1_databases]]
+binding = "DB"
+database_name = "saves"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# KV：存找回密码验证码、发信限流（Worker 无状态，不能像 Go 版用内存）。
+[[kv_namespaces]]
+binding = "KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# 非敏感变量。敏感项用 `wrangler secret put` 设置，切勿写在这里：
+#   wrangler secret put MASTER_KEY        # 与 Go 版 security.master_key 相同（base64 32 字节）
+#   wrangler secret put JWT_SECRET        # 与 Go 版 security.jwt_secret 相同
+#   wrangler secret put MAIL_API_URL      # GoMailApi 地址，如 https://mail.example.com
+#   wrangler secret put MAIL_API_KEY      # GoMailApi 的 API Key（gma_ 开头）
+[vars]
+ACCESS_TTL = "7200"        # access token 秒数，与 Go 版 2h 一致
+REFRESH_TTL = "2592000"    # refresh token 秒数，与 Go 版 720h(30天) 一致
+CODE_TTL = "600"           # 找回验证码 10 分钟
+RESEND_GAP = "60"          # 验证码重发间隔 60 秒
+CODE_MAX_TRY = "5"
+ADMIN_ACCOUNTS = ""        # 逗号分隔，额外指定的管理员账号（可选）
+CORS_ORIGINS = "*"         # 逗号分隔；生产建议收紧

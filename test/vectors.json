@@ -1,0 +1,27 @@
+{
+  "master_key_b64": "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=",
+  "dek_b64": "YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXpBQkNERUY=",
+  "jwt_secret_b64": "WllYV1ZVVFNSUVBPTk1MS0pJSEdGRURDQkE5ODc2NTQ=",
+  "sealed": {
+    "": "",
+    "https://example.com/path": "xOsA9XFWdzjMe48CdOGXJFoiB+yiIuOXwinMWwAubFQvsGWE8CbPLY14OKxUeYYYlRhAuw==",
+    "test": "f4YXmCnoPaDH8/ehqrKfJgM6LX1XfHdlfoQy3cF6uiU=",
+    "你好，集锦": "KqjcjLMGpKyD9pP99RkC8ariu6k0df5PvJ1xTZyitSZyM/3B3DX9tTGvCw=="
+  },
+  "blind": {
+    "https://example.com/Hello": "216b530ab59e401244c6ad22ad38caaa59838a87f5576eec9c66ff72da86f318",
+    "https://example.com/a?b=2": "b3adbc758a736f2bb7b64e4f2ad6260ca5657b425f7cc7eb72c1e1d8af3d60e6",
+    "https://news.example.com/article?id=1": "f9a39d34d9bd9f87c1bfd49fb5f722e5d94e2473a3a4f9dc0973bcd4f4aa6863"
+  },
+  "password_hash": "$argon2id$v=19$m=65536,t=2,p=4$Zml4ZWRzYWx0MTIzNDU2$Adl5P5wmBZZCmoH/ONryA2hHKNAaRXyee7CvBh8f3lM",
+  "password": "correct-horse-battery",
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTEyMyIsInR5cCI6ImFjY2VzcyIsImlhdCI6MTc5NzQyOTA5NCwiZXhwIjoxNzk3NDI5MDk0fQ.o77sQPAYyO3tPgZT3qafx-l70xBO2Po72CArJ6RI2tg",
+  "claims": {
+    "sub": "user-123"
+  },
+  "normalized": {
+    "example.com/Hello/": "https://example.com/Hello",
+    "https://Example.com/a/?utm_source=x\u0026b=2#frag": "https://example.com/a?b=2",
+    "https://news.example.com/article?id=1\u0026spm=abc": "https://news.example.com/article?id=1"
+  }
+}
