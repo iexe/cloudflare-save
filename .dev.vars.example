@@ -1,0 +1,13 @@
+# Cloudflare「Deploy to Cloudflare」一键部署会在 setup 页面读取本文件的键名，
+# 并把下面的值预填为 Worker Secret（MASTER_KEY / JWT_SECRET 必填，邮件两项可留空）。
+#
+# ⚠️ 安全提示：以下两个密钥是公开的示例随机值，仅用于快速体验。
+# 正式使用请在 setup 页面换成你自己生成的 32 字节 base64（生成方法见 README），
+# 或部署后在 Worker → Settings → Variables and Secrets 里修改。
+# MASTER_KEY 一旦用于加密数据，改动将导致已有数据无法解开；迁移老数据必须填旧版 config.yaml 的原值。
+MASTER_KEY=r4GHL/4SGXOPuaD0sZBZqt+LwM9wlU+07nlnEznZetQ=
+JWT_SECRET=PErSckOqqjTKO6AircDIOa7NA55p2L5PO6+77HqfCkU=
+
+# 邮件可选：留空则注册/登录/收藏正常，仅「找回密码」不可用。
+MAIL_API_URL=
+MAIL_API_KEY=

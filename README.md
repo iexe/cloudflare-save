@@ -2,13 +2,23 @@
 
 Cloudflare Workers + D1 版集锦服务端。**API 与 Go 版完全一致，浏览器扩展和 Web 前端零改动**，把设置页的「服务器地址」填成 Worker 域名即可。
 
-本仓库已按 Cloudflare「从 GitHub 部署」的结构组织：`wrangler.toml` 在根目录，前端静态资源在 `public/`。**D1 数据库和 KV 命名空间会在部署时由 Cloudflare 自动创建并绑定，无需你提前创建、也无需填任何资源 ID。**
+本仓库已按 Cloudflare「从 GitHub 部署」的结构组织：`wrangler.toml` 在根目录，前端静态资源在 `public/`。**D1 数据库和 KV 命名空间会在部署时由 Cloudflare 自动创建并绑定，无需你提前创建、也无需填任何资源 ID；数据表也在部署时自动建好。**
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/iexe/cloudflare-save)
+
+> 点上面按钮可一键部署：Cloudflare 会自动 fork 本仓库、创建 D1/KV、建表并部署。setup 页面里 `MASTER_KEY` / `JWT_SECRET` 已预填好随机值（见 `.dev.vars.example`），可直接用；**正式使用建议换成自己生成的密钥**——但注意 MASTER_KEY 一旦加密了数据就不能再改，迁移老数据必须填旧版原值。
 
 ---
 
 ## 安装（全程网页操作，不用装任何软件）
 
-### 第 1 步：从 GitHub 部署 Worker
+### 方式 A：一键部署（推荐）
+
+点上面的 **Deploy to Cloudflare** 按钮 → 授权 GitHub → 在 setup 页面确认仓库名/Worker 名、核对预填的 Secret → 点 Deploy。D1/KV 创建、建表、部署全部自动完成。部署完直接看下方「前端指向 Worker」。
+
+### 方式 B：手动 Connect to Git
+
+#### 第 1 步：从 GitHub 部署 Worker
 
 进入 [Cloudflare Dashboard](https://dash.cloudflare.com) → **Workers & Pages** → **Create** → **Connect to Git**：
 
@@ -18,9 +28,9 @@ Cloudflare Workers + D1 版集锦服务端。**API 与 Go 版完全一致，浏�
 
 > 部署时 Cloudflare 会读取 `wrangler.toml`，**自动创建 D1 数据库和 KV 命名空间并绑定**到这个 Worker（需要 wrangler ≥ 4.45，本仓库已配好）。`npm run deploy` 里的 `wrangler d1 migrations apply DB --remote` 会**自动建好全部数据表**（按 binding 名 `DB` 定位，适配自动创建的库）。你不需要手动创建资源、填 ID，也不需要粘贴任何 SQL。
 
-### 第 2 步：设置密钥
+#### 第 2 步：设置密钥
 
-进入 Worker → **Settings** → **Variables and Secrets** → **Add**，添加 4 个 Secret：
+进入 Worker → **Settings** → **Variables and Secrets** → **Add**，添加 4 个 Secret（方式 A 一键部署的setup 页面已预填，可跳过此步）：
 
 | 名称 | 值 | 说明 |
 | --- | --- | --- |
@@ -39,7 +49,7 @@ copy(btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))))
 >
 > **如果是从旧 Go 版迁移老数据**：`MASTER_KEY` 和 `JWT_SECRET` 必须填旧版 `config.yaml` 里的原值，不能用新生成的，否则解不开历史加密数据。
 
-### 第 3 步：前端指向 Worker
+### 最后一步：前端指向 Worker（两种方式都要做）
 
 把浏览器扩展设置页 / Web 设置页的「服务器地址」填成 Worker 域名（形如 `https://cloudflare-save.<你的账号>.workers.dev`），完成。
 
