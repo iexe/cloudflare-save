@@ -6,13 +6,13 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "deploy": "npm run db:migrate:remote && wrangler deploy",
     "typecheck": "tsc --noEmit",
     "build": "wrangler deploy --dry-run --outdir .temp/dist",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:init": "wrangler d1 execute saves --local --file=schema/schema.sql",
-    "db:init:remote": "wrangler d1 execute saves --remote --file=schema/schema.sql"
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
   },
   "dependencies": {
     "@noble/hashes": "^1.8.0"

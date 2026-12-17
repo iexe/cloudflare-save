@@ -13,16 +13,12 @@ Cloudflare Workers + D1 版集锦服务端。**API 与 Go 版完全一致，浏�
 进入 [Cloudflare Dashboard](https://dash.cloudflare.com) → **Workers & Pages** → **Create** → **Connect to Git**：
 
 - 选择 GitHub，授权后选中本仓库 `iexe/cloudflare-save`；
-- 分支 `main`，**Build command 留空**（纯 Worker，无需构建）；
+- 分支 `main`；**Build command 留空**；**Deploy command 用默认的 `npm run deploy`，不要删**——它会在部署前自动执行数据库建表迁移；
 - 点 **Save and Deploy**，等它跑完。
 
-> 部署时 Cloudflare 会读取 `wrangler.toml`，**自动创建 D1 数据库和 KV 命名空间并绑定**到这个 Worker（需要 wrangler ≥ 4.45，本仓库已配好）。你不需要手动创建这两个资源，也不需要填 ID。
+> 部署时 Cloudflare 会读取 `wrangler.toml`，**自动创建 D1 数据库和 KV 命名空间并绑定**到这个 Worker（需要 wrangler ≥ 4.45，本仓库已配好）。`npm run deploy` 里的 `wrangler d1 migrations apply DB --remote` 会**自动建好全部数据表**（按 binding 名 `DB` 定位，适配自动创建的库）。你不需要手动创建资源、填 ID，也不需要粘贴任何 SQL。
 
-### 第 2 步：建数据库表
-
-部署完成后，打开这个 Worker → **Bindings** 标签，能看到自动创建的 D1 数据库（绑定名 `DB`）。点进该数据库 → **Console（控制台）** 标签，把本仓库 [`schema/schema.sql`](schema/schema.sql) 的全部内容复制粘贴进去执行。**只需一次。**
-
-### 第 3 步：设置密钥
+### 第 2 步：设置密钥
 
 进入 Worker → **Settings** → **Variables and Secrets** → **Add**，添加 4 个 Secret：
 
@@ -43,7 +39,7 @@ copy(btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))))
 >
 > **如果是从旧 Go 版迁移老数据**：`MASTER_KEY` 和 `JWT_SECRET` 必须填旧版 `config.yaml` 里的原值，不能用新生成的，否则解不开历史加密数据。
 
-### 第 4 步：前端指向 Worker
+### 第 3 步：前端指向 Worker
 
 把浏览器扩展设置页 / Web 设置页的「服务器地址」填成 Worker 域名（形如 `https://cloudflare-save.<你的账号>.workers.dev`），完成。
 
@@ -58,9 +54,11 @@ python scripts/migrate_sqlite_to_d1.py /path/to/jj.db > d1-import.sql
 npx wrangler d1 execute <D1 数据库名> --remote --file=d1-import.sql
 ```
 
-`<D1 数据库名>` 是第 2 步 Bindings 里那个自动创建的 D1 的名字（形如 `saves-worker-saves`，可在 Worker 的 Bindings 页看到）。
+`<D1 数据库名>` 是部署后 Worker → Bindings 里那个自动创建的 D1 的名字（形如 `saves-worker-saves`，可在 Bindings 页看到）。
 
-迁移后老密码可直接登录，集锦/卡片正常解密；refresh token 失效，用户重新登录一次即可。导入前确保 D1 只建了空表、尚未写入任何业务数据。
+> 迁移老数据请**替代**自动建表：先删掉 `migrations/0001_init.sql`（或跳过首次迁移），导入完整数据后再用 `wrangler d1 migrations apply DB --remote` 只记录迁移状态。切勿在已有数据的库上重复建表后再导入。
+
+迁移后老密码可直接登录，集锦/卡片正常解密；refresh token 失效，用户重新登录一次即可。
 
 ## 本地开发（可选）
 
@@ -68,10 +66,10 @@ npx wrangler d1 execute <D1 数据库名> --remote --file=d1-import.sql
 
 ```bash
 npm install
-npm run db:init          # 本地建表
-npm run dev              # 本地起服务
-npm test                 # 38 个测试
-npm run build            # wrangler dry-run 打包校验
+npm run db:migrate:local  # 本地建表（首次）
+npm run dev               # 本地起服务
+npm test                  # 38 个测试
+npm run build             # wrangler dry-run 打包校验
 ```
 
 本地调试时在仓库根建 `.dev.vars` 写 `MASTER_KEY` / `JWT_SECRET` 等（已被 gitignore，不会误提交）。
@@ -83,7 +81,8 @@ npm run build            # wrangler dry-run 打包校验
 ├── wrangler.toml          Cloudflare 配置（D1/KV 绑定、环境变量；不写资源 ID，部署时自动创建）
 ├── src/                   Worker 源码：鉴权、加密、数据层、图标缓存、路由
 ├── public/                前端静态资源（PWA 清单与 Service Worker）
-├── schema/schema.sql      D1 建表语句
+├── migrations/0001_init.sql  部署时自动执行的建表迁移（npm run deploy 自动 apply）
+├── schema/schema.sql      D1 建表语句（与迁移内容一致，供参考/导入）
 ├── scripts/               SQLite → D1 迁移脚本
 └── test/                  互操作 / 图标 / 端到端测试
 ```
