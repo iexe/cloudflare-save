@@ -28,6 +28,12 @@ npm error could not determine executable to run
 - **推荐**：在 setup 页面或 Worker → **Settings** → **Build**，把 Deploy command 改成 `npm run deploy`（Build command 保持 `npm run build`），再点 **Retry build**。
 - **本仓库已做兼容**：`npm install` 的 postinstall 会生成 `run` 命令并把 `npx run <script>` 转发到 `npm run <script>`，所以保留 `npx run deploy` 也能部署成功；Retry 不会重建 D1/KV。
 
+#### 注册/登录报「服务器内部错误」
+
+先访问 `https://你的域名/healthz`。如果 `master_key` 或 `jwt_secret` 是 `false`，说明这两个 **运行时 Secret** 没配上（不是 Build variables），注册和登录都会 500。
+
+打开 Worker → **Settings** → **Variables and Secrets** → **Add**，Type 选 **Secret**，分别添加 `MASTER_KEY` 和 `JWT_SECRET`，值均为 **32 字节 base64**。保存并等部署完成后再查 `/healthz`，两项应变为 `true`。可用 `.dev.vars.example` 的示例值（仅限全新库）；**若从旧 Go 版迁移数据，必须填旧 `config.yaml` 的原值**。邮件两项留空不影响注册/登录。
+
 ### 方式 B：手动 Connect to Git
 
 #### 第 1 步：从 GitHub 部署 Worker
