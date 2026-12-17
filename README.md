@@ -2,49 +2,29 @@
 
 Cloudflare Workers + D1 版集锦服务端。**API 与 Go 版完全一致，浏览器扩展和 Web 前端零改动**，把设置页的「服务器地址」填成 Worker 域名即可。
 
-本仓库已按 Cloudflare「从 GitHub 部署」的结构组织：`wrangler.toml` 在根目录，前端静态资源在 `public/`。
+本仓库已按 Cloudflare「从 GitHub 部署」的结构组织：`wrangler.toml` 在根目录，前端静态资源在 `public/`。**D1 数据库和 KV 命名空间会在部署时由 Cloudflare 自动创建并绑定，无需你提前创建、也无需填任何资源 ID。**
 
 ---
 
 ## 安装（全程网页操作，不用装任何软件）
 
-### 第 1 步：建两个 Cloudflare 资源，记下 ID
+### 第 1 步：从 GitHub 部署 Worker
 
-登录 [Cloudflare Dashboard](https://dash.cloudflare.com) → 左侧 **Workers & Pages**：
-
-1. 点 **D1 SQL Database** → **Create**，名字填 `saves`，创建后复制它的 **Database ID**。
-2. 点 **KV** → **Create namespace**，名字填 `saves-kv`，创建后复制它的 **Namespace ID**。
-
-> 这两个 ID 只是资源编号，不是密码，可以写进仓库。
-
-### 第 2 步：把两个 ID 填进本仓库
-
-打开本仓库的 [`wrangler.toml`](wrangler.toml)，点右上角铅笔（Edit this file），把这两行：
-
-```toml
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
-```
-
-里的 `REPLACE_WITH_D1_DATABASE_ID` 换成第 1 步的 **Database ID**，`REPLACE_WITH_KV_NAMESPACE_ID` 换成 **Namespace ID**，然后 **Commit changes**。
-
-> 嫌这一步麻烦？把两个 ID 发给维护者，由他改好推送，你就不用动。
-
-### 第 3 步：从 GitHub 部署 Worker
-
-Cloudflare Dashboard → **Workers & Pages** → **Create** → **Connect to Git**：
+进入 [Cloudflare Dashboard](https://dash.cloudflare.com) → **Workers & Pages** → **Create** → **Connect to Git**：
 
 - 选择 GitHub，授权后选中本仓库 `iexe/cloudflare-save`；
 - 分支 `main`，**Build command 留空**（纯 Worker，无需构建）；
 - 点 **Save and Deploy**，等它跑完。
 
-### 第 4 步：建数据库表
+> 部署时 Cloudflare 会读取 `wrangler.toml`，**自动创建 D1 数据库和 KV 命名空间并绑定**到这个 Worker（需要 wrangler ≥ 4.45，本仓库已配好）。你不需要手动创建这两个资源，也不需要填 ID。
 
-进入第 1 步创建的 D1 数据库 → **Console（控制台）** 标签，把本仓库 [`schema/schema.sql`](schema/schema.sql) 的全部内容复制粘贴进去执行。只需一次。
+### 第 2 步：建数据库表
 
-### 第 5 步：设置密钥
+部署完成后，打开这个 Worker → **Bindings** 标签，能看到自动创建的 D1 数据库（绑定名 `DB`）。点进该数据库 → **Console（控制台）** 标签，把本仓库 [`schema/schema.sql`](schema/schema.sql) 的全部内容复制粘贴进去执行。**只需一次。**
 
-进入刚部署的 Worker → **Settings** → **Variables and Secrets** → **Add**，添加 4 个 Secret：
+### 第 3 步：设置密钥
+
+进入 Worker → **Settings** → **Variables and Secrets** → **Add**，添加 4 个 Secret：
 
 | 名称 | 值 | 说明 |
 | --- | --- | --- |
@@ -63,7 +43,7 @@ copy(btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))))
 >
 > **如果是从旧 Go 版迁移老数据**：`MASTER_KEY` 和 `JWT_SECRET` 必须填旧版 `config.yaml` 里的原值，不能用新生成的，否则解不开历史加密数据。
 
-### 第 6 步：前端指向 Worker
+### 第 4 步：前端指向 Worker
 
 把浏览器扩展设置页 / Web 设置页的「服务器地址」填成 Worker 域名（形如 `https://cloudflare-save.<你的账号>.workers.dev`），完成。
 
@@ -75,10 +55,12 @@ copy(btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))))
 
 ```bash
 python scripts/migrate_sqlite_to_d1.py /path/to/jj.db > d1-import.sql
-npx wrangler d1 execute saves --remote --file=d1-import.sql
+npx wrangler d1 execute <D1 数据库名> --remote --file=d1-import.sql
 ```
 
-迁移后老密码可直接登录，集锦/卡片正常解密；refresh token 失效，用户重新登录一次即可。导入前确保 D1 是刚建好、只建了空表的库。
+`<D1 数据库名>` 是第 2 步 Bindings 里那个自动创建的 D1 的名字（形如 `saves-worker-saves`，可在 Worker 的 Bindings 页看到）。
+
+迁移后老密码可直接登录，集锦/卡片正常解密；refresh token 失效，用户重新登录一次即可。导入前确保 D1 只建了空表、尚未写入任何业务数据。
 
 ## 本地开发（可选）
 
@@ -98,7 +80,7 @@ npm run build            # wrangler dry-run 打包校验
 
 ```text
 .
-├── wrangler.toml          Cloudflare 配置（D1/KV 绑定、环境变量）
+├── wrangler.toml          Cloudflare 配置（D1/KV 绑定、环境变量；不写资源 ID，部署时自动创建）
 ├── src/                   Worker 源码：鉴权、加密、数据层、图标缓存、路由
 ├── public/                前端静态资源（PWA 清单与 Service Worker）
 ├── schema/schema.sql      D1 建表语句

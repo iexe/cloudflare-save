@@ -10,15 +10,15 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 
 # D1 数据库：与 Go 版 SQLite 同构，可直接导入迁移数据。
+# 不写 database_id —— Cloudflare 部署时会自动创建 D1 并绑定（需 wrangler >= 4.45）。
 [[d1_databases]]
 binding = "DB"
 database_name = "saves"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
 # KV：存找回密码验证码、发信限流（Worker 无状态，不能像 Go 版用内存）。
+# 不写 id —— Cloudflare 部署时会自动创建 KV 命名空间并绑定。
 [[kv_namespaces]]
 binding = "KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
 
 # 非敏感变量。敏感项用 `wrangler secret put` 设置，切勿写在这里：
 #   wrangler secret put MASTER_KEY        # 与 Go 版 security.master_key 相同（base64 32 字节）
