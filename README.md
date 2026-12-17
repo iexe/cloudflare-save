@@ -16,6 +16,18 @@ Cloudflare Workers + D1 版集锦服务端。**API 与 Go 版完全一致，浏�
 
 点上面的 **Deploy to Cloudflare** 按钮 → 授权 GitHub → 在 setup 页面确认仓库名/Worker 名、核对预填的 Secret → 点 Deploy。D1/KV 创建、建表、部署全部自动完成。部署完直接看下方「前端指向 Worker」。
 
+#### Deploy command 报错：`could not determine executable to run`
+
+部分情况下 Cloudflare 向导会把 Deploy command 预填成 `npx run deploy`。npm 没有名为 `run` 的可执行文件，于是日志里 Build 成功、Deploy 立刻失败：
+
+```text
+Executing user deploy command: npx run deploy
+npm error could not determine executable to run
+```
+
+- **推荐**：在 setup 页面或 Worker → **Settings** → **Build**，把 Deploy command 改成 `npm run deploy`（Build command 保持 `npm run build`），再点 **Retry build**。
+- **本仓库已做兼容**：`npm install` 的 postinstall 会生成 `run` 命令并把 `npx run <script>` 转发到 `npm run <script>`，所以保留 `npx run deploy` 也能部署成功；Retry 不会重建 D1/KV。
+
 ### 方式 B：手动 Connect to Git
 
 #### 第 1 步：从 GitHub 部署 Worker
@@ -94,6 +106,7 @@ npm run build             # wrangler dry-run 打包校验
 ├── migrations/0001_init.sql  部署时自动执行的建表迁移（npm run deploy 自动 apply）
 ├── schema/schema.sql      D1 建表语句（与迁移内容一致，供参考/导入）
 ├── scripts/               SQLite → D1 迁移脚本
+├── tools/install-npm-run-shim.js  Cloudflare Deploy command 兼容垫片
 └── test/                  互操作 / 图标 / 端到端测试
 ```
 
